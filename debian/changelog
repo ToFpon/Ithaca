@@ -1,3 +1,11 @@
+ithaca (1.5.0~noble1) noble; urgency=medium
+
+  * Option --enqueue : ajoute des morceaux au bout de la file sans couper
+    celui en cours ; lecteur en pause ou arrêté, la lecture démarre sur le
+    premier ajouté (« Ajouter à la file d'Ithaca » d'Odysseus).
+
+ -- Tof <nourpon@gmail.com>  Fri, 11 Dec 2026 10:40:51 +0000
+
 ithaca (1.4.4~noble1) noble; urgency=medium
 
   * File de lecture masquée ou réaffichée : transition douce, la largeur

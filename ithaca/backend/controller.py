@@ -68,8 +68,11 @@ class Controller:
         return self.player.playing
 
     # -- ajout ------------------------------------------------------------------------------
-    def add_paths(self, paths: list[str], play: bool = False, on_done: Optional[Callable] = None):
-        """Ajoute fichiers et dossiers (lus dans un fil). play : lancer le premier morceau ajouté."""
+    def add_paths(self, paths: list[str], play: bool = False, on_done: Optional[Callable] = None,
+                  enqueue: bool = False):
+        """Ajoute fichiers et dossiers (lus dans un fil). play : lancer le premier morceau ajouté.
+        enqueue (`ithaca --enqueue`, « Ajouter à la file d'Ithaca » d'Odysseus, demande de Tof) : au bout de la file
+        sans couper ce qui joue ; lecteur arrêté ou en pause → la lecture démarre sur le premier morceau ajouté."""
         state = {"first": None}
         self.loading += 1
         self._emit("loading")
@@ -80,8 +83,9 @@ class Controller:
                 self._want_logo(s)
             if new and state["first"] is None:
                 state["first"] = new[0]
-                if play or (self.queue.current is None and not self.player.playing):
-                    self.play_song(new[0], play=play)
+                start = play or (enqueue and not self.player.playing)
+                if start or (self.queue.current is None and not self.player.playing):
+                    self.play_song(new[0], play=start)
 
         def done(read, skipped):
             self.loading -= 1

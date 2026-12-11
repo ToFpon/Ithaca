@@ -170,7 +170,10 @@ téléchargements (abandonné, historique repris de zéro à la demande de Tof).
   `ui/cover.py` : pochettes carrées (recadrées au centre, Gtk.Image à taille fixe — un Gtk.Picture
   prenait la taille naturelle de l'image), cache de textures, recoloration (découpage médian,
   3 couleurs, fournisseur CSS remplacé à chaque pochette).
-- `app.py` : instance unique (GApplication), `HANDLES_OPEN` + ligne de commande (ajouter et lire),
+- `app.py` : instance unique (GApplication), `HANDLES_OPEN` + ligne de commande (ajouter et lire ; `--enqueue` /
+  `-e` = « Ajouter à la file d'Ithaca » d'Odysseus, demande de Tof : au bout de la file SANS couper le morceau en cours,
+  lecteur en pause / arrêté → lecture sur le premier ajouté (`Controller.add_paths(enqueue=)`), fenêtre montrée
+  seulement si Ithaca vient de démarrer ; testé `test_enqueue_keeps_playing_song`),
   pas de mise en veille pendant la lecture (`inhibit` SUSPEND), arrière-plan : fenêtre masquée +
   `hold()`, MPRIS Raise ou un nouveau lancement la font revenir. Pour en sortir (choix de Tof, le
   contrôle média de GNOME n'a pas de « Quitter ») : icône dans la barre système + notification

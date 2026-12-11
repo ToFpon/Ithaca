@@ -278,6 +278,26 @@ class PlayerTest(unittest.TestCase):
         self.c.previous()
         self.assertEqual(self.c.queue.pos, 0)
 
+    def test_enqueue_keeps_playing_song(self):
+        """« Ajouter à la file d'Ithaca » (Odysseus, `ithaca --enqueue`) : pendant la lecture, au bout de la file
+        sans couper le morceau en cours ; lecteur en pause / arrêté : la lecture démarre sur le premier ajouté."""
+        self.add([LIB["a1"], LIB["a2"]], play=True)
+        self.assertTrue(wait(lambda: self.c.playing, 5))
+        playing = self.c.queue.current
+        done = []
+        self.c.add_paths([LIB["b1"], LIB["b2"]], enqueue=True, on_done=lambda r, s: done.append(1))
+        self.assertTrue(wait(lambda: done, 30))
+        self.assertIs(self.c.queue.current, playing, "le morceau en cours continue")
+        self.assertTrue(self.c.playing)
+        self.assertEqual([os.path.basename(s.path) for s in self.c.queue.items][-2:], ["01 - Matin.flac", "02 - Soir.ogg"])
+        self.c.pause()
+        self.assertTrue(wait(lambda: not self.c.playing, 3))
+        done.clear()
+        self.c.add_paths([LIB["bare"]], enqueue=True, on_done=lambda r, s: done.append(1))
+        self.assertTrue(wait(lambda: done, 30))
+        self.assertEqual(os.path.basename(self.c.queue.current.path), "sans étiquette.wav")
+        self.assertTrue(wait(lambda: self.c.playing, 5), "lecteur en pause : la lecture démarre sur l'ajout")
+
     def test_previous_restarts_song(self):
         self.add([LIB["album_a"]])
         self.c.play_index(1)

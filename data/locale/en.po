@@ -15,51 +15,55 @@ msgstr ""
 msgid "Afficher la version"
 msgstr "Show the version"
 
-#: ithaca/app.py:197
+#: ithaca/app.py:32
+msgid "Ajouter à la file sans couper le morceau en cours"
+msgstr "Add to the playlist without interrupting the current song"
+
+#: ithaca/app.py:208
 msgid "Basé sur"
 msgstr "Based on"
 
-#: ithaca/app.py:199
+#: ithaca/app.py:210
 msgid "Icône symbolique"
 msgstr "Symbolic icon"
 
-#: ithaca/app.py:200
+#: ithaca/app.py:211
 msgid "Moteurs"
 msgstr "Engines"
 
-#: ithaca/app.py:202
+#: ithaca/app.py:213
 msgid "Remerciements"
 msgstr "Thanks"
 
-#: ithaca/app.py:111
+#: ithaca/app.py:113
 msgid "Ithaca continue de jouer"
 msgstr "Ithaca keeps playing"
 
-#: ithaca/app.py:116
+#: ithaca/app.py:118
 msgid "Afficher"
 msgstr "Show"
 
-#: ithaca/app.py:117 ithaca/backend/tray.py:203 ithaca/ui/window.py:292
-#: ithaca/ui/window.py:363
+#: ithaca/app.py:119 ithaca/backend/tray.py:203 ithaca/ui/window.py:296
+#: ithaca/ui/window.py:367
 msgid "Quitter"
 msgstr "Quit"
 
-#: ithaca/app.py:161
+#: ithaca/app.py:172
 msgid "Lecture de musique"
 msgstr "Playing music"
 
-#: ithaca/app.py:192
+#: ithaca/app.py:203
 msgid ""
 "Un petit lecteur de musique pour GNOME, qui joue votre musique et rien "
 "d'autre."
 msgstr ""
 "A small music player for GNOME that plays your music, and nothing else."
 
-#: ithaca/app.py:197
+#: ithaca/app.py:208
 msgid "Amberol, d'Emmanuele Bassi https://gitlab.gnome.org/World/amberol"
 msgstr "Amberol, by Emmanuele Bassi https://gitlab.gnome.org/World/amberol"
 
-#: ithaca/app.py:199
+#: ithaca/app.py:210
 msgid "kora, de bikass https://github.com/bikass/kora"
 msgstr "kora, by bikass https://github.com/bikass/kora"
 
@@ -67,20 +71,20 @@ msgstr "kora, by bikass https://github.com/bikass/kora"
 msgid "Afficher Ithaca"
 msgstr "Show Ithaca"
 
-#: ithaca/backend/tray.py:200 ithaca/ui/window.py:215 ithaca/ui/window.py:353
+#: ithaca/backend/tray.py:200 ithaca/ui/window.py:219 ithaca/ui/window.py:357
 msgid "Morceau suivant"
 msgstr "Next Song"
 
-#: ithaca/backend/tray.py:201 ithaca/ui/window.py:209 ithaca/ui/window.py:354
+#: ithaca/backend/tray.py:201 ithaca/ui/window.py:213 ithaca/ui/window.py:358
 msgid "Morceau précédent"
 msgstr "Previous Song"
 
-#: ithaca/backend/tray.py:198 ithaca/ui/window.py:702
+#: ithaca/backend/tray.py:198 ithaca/ui/window.py:740
 msgid "Pause"
 msgstr "Pause"
 
 #: ithaca/backend/tray.py:198 ithaca/ui/playlist_view.py:314
-#: ithaca/ui/window.py:702
+#: ithaca/ui/window.py:740
 msgid "Lire"
 msgstr "Play"
 
@@ -104,7 +108,7 @@ msgid ""
 "Panneau de GNOME, écran verrouillé et touches multimédia du clavier (MPRIS)"
 msgstr "GNOME panel, lock screen and keyboard media keys (MPRIS)"
 
-#: ithaca/features.py:31 ithaca/ui/window.py:279
+#: ithaca/features.py:31 ithaca/ui/window.py:283
 msgid "Lecture en arrière-plan"
 msgstr "Background Playback"
 
@@ -112,7 +116,7 @@ msgstr "Background Playback"
 msgid "Fermer la fenêtre pendant la lecture laisse la musique jouer"
 msgstr "Closing the window while playing keeps the music going"
 
-#: ithaca/features.py:34 ithaca/ui/window.py:278
+#: ithaca/features.py:34 ithaca/ui/window.py:282
 msgid "Couleurs de la pochette"
 msgstr "Match Cover Art"
 
@@ -124,7 +128,7 @@ msgstr ""
 "Tint the window after the song's cover art, like Amberol; otherwise the "
 "system theme colors"
 
-#: ithaca/features.py:38 ithaca/ui/equalizer.py:35 ithaca/ui/window.py:255
+#: ithaca/features.py:38 ithaca/ui/equalizer.py:35 ithaca/ui/window.py:259
 msgid "Égaliseur"
 msgstr "Equalizer"
 
@@ -205,7 +209,7 @@ msgstr "Save as Playlist…"
 msgid "Ajouter à une liste de lecture…"
 msgstr "Add to Playlist…"
 
-#: ithaca/ui/playlist_view.py:54 ithaca/ui/window.py:360
+#: ithaca/ui/playlist_view.py:54 ithaca/ui/window.py:364
 msgid "Rechercher dans la file"
 msgstr "Search the Playlist"
 
@@ -233,7 +237,7 @@ msgstr "Select All"
 msgid "Retirer de la file"
 msgstr "Remove from Playlist"
 
-#: ithaca/ui/playlist_view.py:114 ithaca/ui/window.py:488
+#: ithaca/ui/playlist_view.py:114 ithaca/ui/window.py:518
 msgid "Liste de lecture"
 msgstr "Playlist"
 
@@ -246,7 +250,7 @@ msgid "Afficher dans le dossier"
 msgstr "Show in Folder"
 
 #: ithaca/ui/playlist_view.py:57 ithaca/ui/preferences.py:62
-#: ithaca/ui/window.py:358
+#: ithaca/ui/window.py:362
 msgid "File de lecture"
 msgstr "Playlist"
 
@@ -266,11 +270,11 @@ msgstr[1] "{0} songs"
 msgid "Style"
 msgstr "Style"
 
-#: ithaca/ui/preferences.py:47 ithaca/ui/window.py:289 ithaca/ui/window.py:362
+#: ithaca/ui/preferences.py:47 ithaca/ui/window.py:293 ithaca/ui/window.py:366
 msgid "Préférences"
 msgstr "Preferences"
 
-#: ithaca/ui/preferences.py:52 ithaca/ui/window.py:362
+#: ithaca/ui/preferences.py:52 ithaca/ui/window.py:366
 msgid "Général"
 msgstr "General"
 
@@ -302,11 +306,11 @@ msgstr "Applied on next start"
 msgid "Côté de la fenêtre où s'ouvre la file (F9)"
 msgstr "Side of the window where the playlist opens (F9)"
 
-#: ithaca/ui/preferences.py:65 ithaca/ui/window.py:353
+#: ithaca/ui/preferences.py:65 ithaca/ui/window.py:357
 msgid "Lecture"
 msgstr "Playback"
 
-#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:285
+#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:289
 msgid "ReplayGain"
 msgstr "ReplayGain"
 
@@ -377,15 +381,15 @@ msgstr "On the left"
 msgid "À droite"
 msgstr "On the right"
 
-#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:281
+#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:285
 msgid "Album"
 msgstr "Album"
 
-#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:281
+#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:285
 msgid "Morceau"
 msgstr "Song"
 
-#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:281
+#: ithaca/ui/preferences.py:66 ithaca/ui/window.py:285
 msgid "Désactivé"
 msgstr "Disabled"
 
@@ -399,201 +403,201 @@ msgid_plural "{0} secondes"
 msgstr[0] "{0} second"
 msgstr[1] "{0} seconds"
 
-#: ithaca/ui/window.py:49
+#: ithaca/ui/window.py:50
 msgid "Artiste inconnu"
 msgstr "Unknown artist"
 
-#: ithaca/ui/window.py:48
+#: ithaca/ui/window.py:49
 msgid "Webradio"
 msgstr "Web Radio"
 
-#: ithaca/ui/window.py:267
+#: ithaca/ui/window.py:271
 msgid "Copier le titre"
 msgstr "Copy Title"
 
-#: ithaca/ui/window.py:268
+#: ithaca/ui/window.py:272
 msgid "Ouvrir le dossier"
 msgstr "Open Folder"
 
-#: ithaca/ui/window.py:271 ithaca/ui/window.py:476 ithaca/ui/window.py:125
-#: ithaca/ui/window.py:358
+#: ithaca/ui/window.py:275 ithaca/ui/window.py:506 ithaca/ui/window.py:129
+#: ithaca/ui/window.py:362
 msgid "Ajouter des morceaux"
 msgstr "Add Songs"
 
-#: ithaca/ui/window.py:272 ithaca/ui/window.py:534 ithaca/ui/window.py:124
-#: ithaca/ui/window.py:359
+#: ithaca/ui/window.py:276 ithaca/ui/window.py:564 ithaca/ui/window.py:128
+#: ithaca/ui/window.py:363
 msgid "Ajouter un dossier"
 msgstr "Add Folder"
 
-#: ithaca/ui/window.py:273
+#: ithaca/ui/window.py:277
 msgid "Enregistrer la file…"
 msgstr "Save Queue…"
 
-#: ithaca/ui/window.py:274
+#: ithaca/ui/window.py:278
 msgid "Ajouter la file à une liste…"
 msgstr "Add Queue to Playlist…"
 
-#: ithaca/ui/window.py:275
+#: ithaca/ui/window.py:279
 msgid "Vider la file"
 msgstr "Clear Playlist"
 
-#: ithaca/ui/window.py:286
+#: ithaca/ui/window.py:290
 msgid "Égaliseur…"
 msgstr "Equalizer…"
 
-#: ithaca/ui/window.py:290 ithaca/ui/window.py:362
+#: ithaca/ui/window.py:294 ithaca/ui/window.py:366
 msgid "Raccourcis clavier"
 msgstr "Keyboard Shortcuts"
 
-#: ithaca/ui/window.py:291
+#: ithaca/ui/window.py:295
 msgid "À propos d'Ithaca"
 msgstr "About Ithaca"
 
-#: ithaca/ui/window.py:487
+#: ithaca/ui/window.py:517
 msgid "Enregistrer la liste de lecture"
 msgstr "Save Playlist"
 
-#: ithaca/ui/window.py:508
+#: ithaca/ui/window.py:538
 msgid "Ajouter à une liste de lecture"
 msgstr "Add to Playlist"
 
-#: ithaca/ui/window.py:740
+#: ithaca/ui/window.py:778
 msgid "Muet"
 msgstr "Muted"
 
-#: ithaca/ui/window.py:73
+#: ithaca/ui/window.py:75
 msgid "Déposez pour ajouter à la file"
 msgstr "Drop to Add to the Playlist"
 
-#: ithaca/ui/window.py:118
+#: ithaca/ui/window.py:122
 msgid ""
 "Choisissez des morceaux ou un dossier, ou glissez-les depuis le gestionnaire "
 "de fichiers dans la fenêtre"
 msgstr ""
 "Choose songs or a folder, or drag them from your file manager into the window"
 
-#: ithaca/ui/window.py:121
+#: ithaca/ui/window.py:125
 msgid "Restaurer la file"
 msgstr "Restore Playlist"
 
-#: ithaca/ui/window.py:145 ithaca/ui/window.py:241 ithaca/ui/window.py:361
+#: ithaca/ui/window.py:149 ithaca/ui/window.py:245 ithaca/ui/window.py:365
 msgid "Afficher la file"
 msgstr "Show Playlist"
 
-#: ithaca/ui/window.py:212 ithaca/ui/window.py:353
+#: ithaca/ui/window.py:216 ithaca/ui/window.py:357
 msgid "Lecture / pause"
 msgstr "Play / Pause"
 
-#: ithaca/ui/window.py:223 ithaca/ui/window.py:736 ithaca/ui/window.py:357
+#: ithaca/ui/window.py:227 ithaca/ui/window.py:774 ithaca/ui/window.py:361
 msgid "Couper le son"
 msgstr "Mute"
 
-#: ithaca/ui/window.py:244
+#: ithaca/ui/window.py:248
 msgid "Lecture aléatoire"
 msgstr "Shuffle"
 
-#: ithaca/ui/window.py:296
+#: ithaca/ui/window.py:300
 msgid "Menu principal"
 msgstr "Main Menu"
 
-#: ithaca/ui/window.py:692
+#: ithaca/ui/window.py:730
 msgid "En direct"
 msgstr "Live"
 
-#: ithaca/ui/window.py:736
+#: ithaca/ui/window.py:774
 msgid "Rétablir le son"
 msgstr "Unmute"
 
-#: ithaca/ui/window.py:497
+#: ithaca/ui/window.py:527
 msgid "Impossible d'enregistrer la liste"
 msgstr "Unable to save the playlist"
 
-#: ithaca/ui/window.py:499
+#: ithaca/ui/window.py:529
 msgid "Liste enregistrée : {0}"
 msgstr "Playlist saved: {0}"
 
-#: ithaca/ui/window.py:521
+#: ithaca/ui/window.py:551
 msgid "Impossible de compléter la liste"
 msgstr "Unable to add to the playlist"
 
-#: ithaca/ui/window.py:525
+#: ithaca/ui/window.py:555
 msgid "{0} morceau ajouté à « {1} »"
 msgid_plural "{0} morceaux ajoutés à « {1} »"
 msgstr[0] "{0} song added to “{1}”"
 msgstr[1] "{0} songs added to “{1}”"
 
-#: ithaca/ui/window.py:529
+#: ithaca/ui/window.py:559
 msgid "Tout est déjà dans « {0} »"
 msgstr "Everything is already in “{0}”"
 
-#: ithaca/ui/window.py:539
+#: ithaca/ui/window.py:577
 msgid "Aucun morceau lisible"
 msgstr "No playable songs"
 
-#: ithaca/ui/window.py:715
+#: ithaca/ui/window.py:753
 msgid "Répétition : désactivée"
 msgstr "Repeat: off"
 
-#: ithaca/ui/window.py:716
+#: ithaca/ui/window.py:754
 msgid "Répétition : toute la file"
 msgstr "Repeat: whole playlist"
 
-#: ithaca/ui/window.py:717
+#: ithaca/ui/window.py:755
 msgid "Répétition : ce morceau"
 msgstr "Repeat: this song"
 
-#: ithaca/ui/window.py:740
+#: ithaca/ui/window.py:778
 msgid "{0} %"
 msgstr "{0}%"
 
-#: ithaca/ui/window.py:384
+#: ithaca/ui/window.py:388
 msgid "« {0} » copié"
 msgstr "“{0}” copied"
 
-#: ithaca/ui/window.py:477
+#: ithaca/ui/window.py:507
 msgid "Musique et listes de lecture"
 msgstr "Music and Playlists"
 
-#: ithaca/ui/window.py:478 ithaca/ui/window.py:510
+#: ithaca/ui/window.py:508 ithaca/ui/window.py:540
 msgid "Listes de lecture"
 msgstr "Playlists"
 
-#: ithaca/ui/window.py:479
+#: ithaca/ui/window.py:509
 msgid "Tous les fichiers"
 msgstr "All Files"
 
-#: ithaca/ui/window.py:515
+#: ithaca/ui/window.py:545
 msgid "Format non pris en charge : {0}"
 msgstr "Unsupported format: {0}"
 
-#: ithaca/ui/window.py:527
+#: ithaca/ui/window.py:557
 msgid "({0} déjà présent)"
 msgid_plural "({0} déjà présents)"
 msgstr[0] "({0} already there)"
 msgstr[1] "({0} already there)"
 
-#: ithaca/ui/window.py:544
+#: ithaca/ui/window.py:582
 msgid "Aucun morceau trouvé"
 msgstr "No songs found"
 
-#: ithaca/ui/window.py:355
+#: ithaca/ui/window.py:359
 msgid "Avancer de {0} seconde"
 msgid_plural "Avancer de {0} secondes"
 msgstr[0] "Forward {0} second"
 msgstr[1] "Forward {0} seconds"
 
-#: ithaca/ui/window.py:356
+#: ithaca/ui/window.py:360
 msgid "Reculer de {0} seconde"
 msgid_plural "Reculer de {0} secondes"
 msgstr[0] "Back {0} second"
 msgstr[1] "Back {0} seconds"
 
-#: ithaca/ui/window.py:541
+#: ithaca/ui/window.py:579
 msgid "{0} fichier ignoré (illisible)"
 msgid_plural "{0} fichiers ignorés (illisibles)"
 msgstr[0] "{0} file skipped (unreadable)"
 msgstr[1] "{0} files skipped (unreadable)"
 
-#: ithaca/ui/window.py:637
+#: ithaca/ui/window.py:675
 msgid "Lecture impossible : {0}"
 msgstr "Unable to play: {0}"

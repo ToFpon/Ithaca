@@ -563,7 +563,7 @@ class MainWindow(Adw.ApplicationWindow):
     def add_folder(self):
         choose_folder(self, tr("Ajouter un dossier"), self._music_dir(), lambda p: self.add_paths([p]))
 
-    def add_paths(self, paths: list[str], play: bool = False):
+    def add_paths(self, paths: list[str], play: bool = False, enqueue: bool = False):
         # file vide : le lecteur tout de suite, sans attendre la lecture des étiquettes (fil) — ouvert de
         # l'extérieur (Odysseus, « Ouvrir avec »), l'accueil passait une fraction de seconde avant (vu chez
         # Tof, comme dans Argos) ; rien de lisible : retour à l'accueil
@@ -580,7 +580,7 @@ class MainWindow(Adw.ApplicationWindow):
                                 skipped).format(skipped))
             elif not read:
                 toast(self, tr("Aucun morceau trouvé"))
-        self.c.add_paths(paths, play=play, on_done=done)
+        self.c.add_paths(paths, play=play, on_done=done, enqueue=enqueue)
 
     def restore(self):
         self.restore_btn.set_sensitive(False)

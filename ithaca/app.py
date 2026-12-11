@@ -28,6 +28,8 @@ class IthacaApp(Adw.Application):
         GLib.set_application_name(APP_NAME)
         self.add_main_option("version", ord("v"), GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              tr("Afficher la version"), None)
+        self.add_main_option("enqueue", ord("e"), GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                             tr("Ajouter à la file sans couper le morceau en cours"), None)
         self._queue_file = queue_file
         self.controller = None
         self.window = None
@@ -138,6 +140,15 @@ class IthacaApp(Adw.Application):
             f = Gio.File.new_for_commandline_arg_and_cwd(a, cwd)
             if f.get_path():
                 paths.append(f.get_path())
+        if opts.get("enqueue"):
+            # « Ajouter à la file d'Ithaca » (Odysseus) : au bout de la file, sans couper ce qui joue ; la fenêtre
+            # n'est montrée que si Ithaca vient de démarrer (en arrière-plan ou ouverte : elle reste où elle est)
+            fresh = self.window is None
+            if paths:
+                self._main_window().add_paths(paths, enqueue=True)
+            if fresh:
+                self.present()
+            return 0
         if paths:
             self._main_window().add_paths(paths, play=True)
         self.present()

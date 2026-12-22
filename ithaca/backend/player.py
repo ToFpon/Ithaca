@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import math
 import os
+import threading
+import time
 from typing import Callable, Optional
 
 import gi
@@ -33,6 +35,7 @@ PLAY_FLAG_AUDIO = 1 << 1
 PLAY_FLAG_SOFT_VOLUME = 1 << 4
 TICK_MS = 200
 PREAMP_DB = 0.0
+GIVEN_S = 0.1                # le temps que playbin prépare le morceau qu'on vient de lui donner
 MAX_VOLUME = 1.5             # curseur cubique : 150 % au plus (« Volume maximal »)
 
 
@@ -82,11 +85,14 @@ class Player:
         self.playbin.connect("about-to-finish", self._on_about_to_finish)
         self.song: Optional[Song] = None
         self.next_song: Optional[Song] = None       # préparé pour l'enchaînement sans blanc
+        self._handover = threading.Lock()           # « suivant » : donné par GStreamer ou repris par _halt
+        self._given = 0.0                           # quand il a été donné
         self._pending: Optional[Song] = None        # donné à playbin, pas encore commencé
         self.playing = False
         self.replaygain = "album"
         self._tick = 0
         self._seek_after_load: Optional[float] = None
+        self.ready = False                          # fichier ouvert : avant, GStreamer refuse tout saut
         self.on_state: Callable[[bool], None] = lambda playing: None
         self.on_position: Callable[[float], None] = lambda pos: None
         self.on_song_started: Callable[[Song], None] = lambda song: None
@@ -95,9 +101,22 @@ class Player:
         self.on_stream_title: Callable[[Song], None] = lambda song: None
         self.on_stream_site: Callable[[Song, str], None] = lambda song, site: None
 
+    def _halt(self):
+        """Arrêt de playbin. À la fin d'un fichier, son fil prépare le morceau suivant qu'on lui donne ; arrêté au
+        même instant, il attend un verrou que l'arrêt détient, et l'arrêt attend ce fil : Ithaca figé pour de bon
+        (« Suivant » ou fermeture près de la fin, vu sous gdb). Le suivant est donc repris avant l'arrêt, et une
+        préparation à peine commencée a le temps de finir."""
+        with self._handover:
+            self.next_song = None
+            wait = self._given + GIVEN_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        self.playbin.set_state(Gst.State.NULL)
+
     # -- commandes ------------------------------------------------------------------------
     def load(self, song: Song, play: bool = True, position: float = 0.0):
-        self.playbin.set_state(Gst.State.NULL)
+        self._halt()
+        self.ready = False
         self.song = song
         self._pending = None
         self.next_song = None
@@ -121,7 +140,8 @@ class Player:
         self.pause() if self.playing else self.play()
 
     def stop(self):
-        self.playbin.set_state(Gst.State.NULL)
+        self._halt()
+        self.ready, self._seek_after_load = False, None
         self.song = None
         self.next_song = self._pending = None
         self._set_playing(False)
@@ -131,11 +151,21 @@ class Player:
         if self.song is None:
             return
         seconds = max(0.0, seconds)
-        self.playbin.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE,
-                                 int(seconds * Gst.SECOND))
+        if self._pending is not None:
+            # dernières secondes : le suivant est déjà donné à playbin, un saut l'aurait lancé. Morceau rouvert
+            nxt = self.next_song
+            self.load(self.song, play=self.playing, position=seconds)
+            self.next_song = nxt
+        elif not self.ready:                         # pas encore ouvert, ou fini : saut fait à l'ouverture
+            self._seek_after_load = seconds
+        else:
+            self.playbin.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.ACCURATE,
+                                     int(seconds * Gst.SECOND))
         self.on_position(seconds)
 
     def position(self) -> float:
+        if self._seek_after_load is not None:        # position visée, pas encore atteinte
+            return self._seek_after_load
         ok, pos = self.playbin.query_position(Gst.Format.TIME)
         return pos / Gst.SECOND if ok and pos >= 0 else 0.0
 
@@ -172,7 +202,7 @@ class Player:
         self.rg.set_property("volume", replaygain_factor(self.song, self.replaygain) * margin)
 
     def shutdown(self):
-        self.playbin.set_state(Gst.State.NULL)
+        self._halt()
         self.playbin.get_bus().remove_signal_watch()
         self._stop_tick()
 
@@ -198,9 +228,11 @@ class Player:
     # -- GStreamer --------------------------------------------------------------------------
     def _on_about_to_finish(self, playbin):
         # fil de GStreamer : seulement lire next_song (préparé dans la boucle GLib) et le donner
-        nxt = self.next_song
+        with self._handover:
+            nxt = self.next_song
+            if nxt is not None:
+                self._pending, self._given = nxt, time.monotonic()
         if nxt is not None:
-            self._pending = nxt
             playbin.set_property("uri", nxt.uri)
 
     def _on_message(self, _bus, msg):
@@ -226,17 +258,20 @@ class Player:
                     self.on_stream_site(self.song, site)
                     break
         elif t == Gst.MessageType.ASYNC_DONE:
+            self.ready = True
             if self._seek_after_load is not None:
                 pos, self._seek_after_load = self._seek_after_load, None
                 self.seek(pos)
         elif t == Gst.MessageType.EOS:
-            self.playbin.set_state(Gst.State.NULL)
+            self._halt()
+            self.ready = False
             self._set_playing(False)
             self.on_ended()
         elif t == Gst.MessageType.ERROR:
             err, _debug = msg.parse_error()
             song = self._pending or self.song
-            self.playbin.set_state(Gst.State.NULL)
-            self._pending = None
+            self._halt()
+            self._pending = self._seek_after_load = None
+            self.ready = False
             self._set_playing(False)
             self.on_error(song, err.message)

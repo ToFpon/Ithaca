@@ -158,6 +158,7 @@ class IthacaApp(Adw.Application):
         if self.get_dbus_connection() is not None:
             self.withdraw_notification("background")
         if self.window is not None:
+            self.window.remember_size()          # comme la croix : Ctrl+Q oubliait la taille
             self.window.destroy()
         if self._held:
             self._held = False

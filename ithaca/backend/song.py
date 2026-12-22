@@ -10,6 +10,8 @@ Nautilus), lit les étiquettes et renvoie les morceaux par paquets dans la boucl
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import hashlib
 import os
 import threading
@@ -22,6 +24,7 @@ gi.require_version("Gst", "1.0")
 gi.require_version("GstPbutils", "1.0")
 from gi.repository import GLib, Gst, GstPbutils  # noqa: E402
 
+from ..format import displayable  # noqa: E402
 from ..settings import CACHE_DIR  # noqa: E402
 
 Gst.init(None)
@@ -65,7 +68,8 @@ class Song:
     def display_title(self) -> str:
         if self.stream:
             return self.now_playing or self.title or self.path
-        return self.title or os.path.splitext(os.path.basename(self.path))[0]
+        # nom non UTF-8 : MPRIS et l'icône de la barre refusaient le texte, le panneau restait figé
+        return self.title or displayable(os.path.splitext(os.path.basename(self.path))[0])
 
     def key(self) -> str:
         """Empreinte du fichier (chemin, taille, date) : cache de la forme d'onde."""
@@ -83,8 +87,31 @@ def is_audio(path: str) -> bool:
     return path.lower().endswith(AUDIO_EXTS)
 
 
-def name_key(name: str):
-    return GLib.utf8_collate_key_for_filename(name, -1)
+def _glib_collate():
+    lib = ctypes.CDLL(ctypes.util.find_library("glib-2.0") or "libglib-2.0.so.0")
+    fn = lib.g_utf8_collate_key_for_filename
+    fn.argtypes, fn.restype = [ctypes.c_char_p, ctypes.c_ssize_t], ctypes.c_void_p
+    free = lib.g_free
+    free.argtypes, free.restype = [ctypes.c_void_p], None
+    return fn, free
+
+
+_collate_fn, _g_free = _glib_collate()
+
+
+def name_key(name: str) -> bytes:
+    """g_utf8_collate_key_for_filename en octets bruts (« Épisode 2 » avant « Épisode 10 »). Jamais par
+    PyGObject : la clé vient de strxfrm et n'est pas toujours de l'UTF-8 (vu dans Odysseus),
+    et un seul nom non UTF-8 empêchait d'ouvrir tout le dossier."""
+    try:
+        raw = name.encode("utf-8")
+    except UnicodeEncodeError:
+        raw = name.encode("utf-8", "surrogateescape").decode("utf-8", "replace").encode("utf-8")
+    raw = raw.replace(b"\0", b"")
+    ptr = _collate_fn(raw, -1)
+    key = ctypes.string_at(ptr)
+    _g_free(ptr)
+    return key
 
 
 def folder_cover(folder: str, _cache: dict = {}) -> str:
@@ -232,7 +259,11 @@ def load_paths(paths: list[str], on_songs: Callable[[list[Song]], None],
         batch, read, skipped = [], 0, 0
         titles: dict = {}
         logos: dict = {}
-        for path in expand(paths, titles, logos):
+        try:
+            files = expand(paths, titles, logos)
+        except Exception:                          # jamais un chargement sans fin
+            files, skipped = [], 1
+        for path in files:
             if cancel is not None and cancel.is_set():
                 return
             if "://" in path:

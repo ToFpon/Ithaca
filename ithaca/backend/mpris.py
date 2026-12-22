@@ -11,9 +11,12 @@ from __future__ import annotations
 import os
 from typing import Callable, Optional
 
-from gi.repository import Gio, GLib
+import gi
 
-from .. import APP_ID, APP_NAME
+gi.require_version("Gst", "1.0")
+from gi.repository import Gio, GLib, Gst  # noqa: E402
+
+from .. import APP_ID, APP_NAME  # noqa: E402
 
 BUS_NAME = "org.mpris.MediaPlayer2.ithaca"
 PATH = "/org/mpris/MediaPlayer2"
@@ -123,7 +126,7 @@ class Mpris:
         if song.track:
             md["xesam:trackNumber"] = GLib.Variant("i", song.track)
         if song.cover and os.path.exists(song.cover):
-            md["mpris:artUrl"] = GLib.Variant("s", Gio.File.new_for_path(song.cover).get_uri())
+            md["mpris:artUrl"] = GLib.Variant("s", Gst.filename_to_uri(song.cover))
         return md
 
     def _status(self) -> str:
@@ -143,7 +146,7 @@ class Mpris:
                 "Volume": GLib.Variant("d", 0.0 if settings["muted"] else float(settings["volume"])),
                 "CanGoNext": GLib.Variant("b", has), "CanGoPrevious": GLib.Variant("b", has),
                 "CanPlay": GLib.Variant("b", has), "CanPause": GLib.Variant("b", has),
-                "CanSeek": GLib.Variant("b", self.c.song is not None),
+                "CanSeek": GLib.Variant("b", self.c.song is not None and not self.c.song.stream),
                 "CanControl": GLib.Variant("b", True)}
 
     def _on_get(self, _conn, _sender, _path, iface, prop):
@@ -183,9 +186,11 @@ class Mpris:
             self.c.next()
         elif method == "Previous":
             self.c.previous()
+        elif method == "Seek" and (self.c.song is None or self.c.song.stream):
+            pass                                         # direct : sans durée, tout saut passait au suivant
         elif method == "Seek":
             pos = self.c.player.position() + args[0] / 1_000_000
-            if pos > self.c.player.duration():
+            if 0 < self.c.player.duration() < pos:
                 self.c.next()
             else:
                 self.c.seek(max(0.0, pos))               # Seeked : annoncé par l'événement « seeked »

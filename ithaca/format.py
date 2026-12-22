@@ -20,3 +20,8 @@ def long_duration(seconds: float) -> str:
         return ntr("{0} minute", "{0} minutes", minutes).format(minutes)
     h, m = divmod(minutes, 60)
     return f"{h} h {m:02d}"
+
+
+def displayable(text: str) -> str:
+    """Nom non UTF-8 (« \\udce9 » de Python) en texte que D-Bus, GTK et XML acceptent : « � » à la place."""
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")

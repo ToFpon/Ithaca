@@ -189,12 +189,12 @@ def fetch_site_icon(homepage: str) -> str:
     """Icône du site d'une station (« icy-url ») : chemin en cache (clé = le site), sinon ""."""
     if cached(homepage):
         return cached(homepage)
-    if "://" not in homepage:
-        homepage = "http://" + homepage
+    # gardée sous l'adresse annoncée : « www.radio.fr » était rangée sous « http://… », jamais retrouvée
+    address = homepage if "://" in homepage else "http://" + homepage
     try:
-        page, final = _get(homepage)
+        page, final = _get(address)
     except Exception:
-        page, final = b"", homepage
+        page, final = b"", address
     for icon in site_icon_urls(page, final)[:4]:
         try:
             data, _ = _get(icon)
@@ -212,7 +212,7 @@ class Fetcher:
 
     def __init__(self):
         self._queue: "queue.Queue[tuple]" = queue.Queue()
-        self._pending: set[tuple[str, str]] = set()
+        self._pending: dict[tuple[str, str], list] = {}        # demande → [(done, failed)…]
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
 
@@ -222,10 +222,11 @@ class Fetcher:
         done(chemin) ou failed() sont appelés dans la boucle GLib."""
         key = (kind, url)
         with self._lock:
-            if key in self._pending:
+            if key in self._pending:                 # deux radios au même logo : les deux sont servies
+                self._pending[key].append((done, failed))
                 return
-            self._pending.add(key)
-            self._queue.put((kind, url, done, failed))
+            self._pending[key] = [(done, failed)]
+            self._queue.put(key)
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._work, name="ithaca-logos", daemon=True)
                 self._thread.start()
@@ -238,7 +239,7 @@ class Fetcher:
     def _work(self):
         while True:
             try:
-                kind, url, done, failed = self._queue.get(timeout=5)
+                kind, url = self._queue.get(timeout=5)
             except queue.Empty:
                 with self._lock:
                     if self._queue.empty():
@@ -247,11 +248,12 @@ class Fetcher:
                 continue
             path = fetch_logo(url) if kind == "logo" else fetch_site_icon(url)
             with self._lock:
-                self._pending.discard((kind, url))
-            if path:
-                GLib.idle_add(lambda p=path, d=done: (d(p), False)[1])
-            elif failed is not None:
-                GLib.idle_add(lambda f=failed: (f(), False)[1])
+                waiting = self._pending.pop((kind, url), [])
+            for done, failed in waiting:
+                if path:
+                    GLib.idle_add(lambda p=path, d=done: (d(p), False)[1])
+                elif failed is not None:
+                    GLib.idle_add(lambda f=failed: (f(), False)[1])
 
 
 fetcher = Fetcher()

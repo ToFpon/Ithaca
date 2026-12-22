@@ -21,6 +21,8 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
+from ..format import displayable
+
 READ_EXTS = (".m3u", ".m3u8", ".xspf", ".pls")
 WRITE_EXTS = (".m3u", ".m3u8", ".xspf")
 XSPF_NS = "http://xspf.org/ns/0/"
@@ -80,7 +82,12 @@ def _read_text(path: str) -> str:
     # ligne par ligne : un seul nom en latin-1 dans un .m3u8 en UTF-8 ne doit pas rendre illisibles toutes
     # les autres (avant : fichier entier relu en cp1252, « Ã© » partout). Vieux .m3u de Windows : cp1252.
     out = []
+    folder = os.path.dirname(os.path.abspath(path))
     for line in raw.split(b"\n"):
+        name = line.strip().decode("utf-8", "surrogateescape")
+        if name and name[0] != "#" and "\0" not in name and os.path.lexists(os.path.join(folder, name)):
+            out.append(line.decode("utf-8", "surrogateescape"))      # le fichier porte vraiment ces octets
+            continue
         for enc in ("utf-8", "cp1252", "latin-1"):
             try:
                 out.append(line.decode(enc))
@@ -119,7 +126,7 @@ def parse(path: str) -> list[Entry]:
 
 def _parse_m3u(text: str, folder: str) -> list[Entry]:
     out, title, duration, logo = [], "", 0.0, ""
-    for line in text.splitlines():
+    for line in re.split(r"[\r\n]+", text):
         line = line.strip()
         if not line:
             continue
@@ -164,7 +171,7 @@ def _parse_xspf(path: str, folder: str) -> list[Entry]:
     root = ET.parse(path).getroot()
     ns = {"x": XSPF_NS} if root.tag.startswith("{") else {}
     q = (lambda tag: f"x:{tag}") if ns else (lambda tag: tag)
-    base = "file://" + urllib.parse.quote(folder.rstrip("/") + "/")
+    base = "file://" + urllib.parse.quote(os.fsencode(folder.rstrip("/") + "/"))
     out = []
     for track in root.iterfind(f"{q('trackList')}/{q('track')}", ns):
         loc = track.findtext(q("location"), default="", namespaces=ns).strip()
@@ -192,6 +199,8 @@ def _entry_path(location: str, folder: str) -> str:
     if is_stream(location):
         return location
     rel = os.path.relpath(location, folder)
+    if "\n" in rel or "\r" in rel:                          # une seule ligne : adresse complète
+        return "file://" + urllib.parse.quote(os.fsencode(os.path.abspath(location)))
     # « #1 Intro.mp3 » serait lu comme un commentaire (par nous et par tous les lecteurs), une espace en
     # tête serait retirée : « ./ » devant (audit, repris de Nausicaa)
     return "./" + rel if rel[:1] in ("#", " ", "\t") else rel
@@ -213,18 +222,24 @@ def _m3u_lines(songs, folder: str) -> list[str]:
     return out
 
 
+def _xml(text: str) -> str:
+    """Texte permis dans du XML : ni octets non UTF-8, ni caractères de contrôle (une étiquette abîmée
+    rendait toute la liste illisible)."""
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", "", displayable(text))
+
+
 def _xspf_track(s, folder: str) -> ET.Element:
     t = ET.Element("track")
-    loc = s.path if is_stream(s.path) else urllib.parse.quote(_entry_path(s.path, folder))
+    loc = s.path if is_stream(s.path) else urllib.parse.quote(os.fsencode(os.path.relpath(s.path, folder)))
     ET.SubElement(t, "location").text = loc
     if s.title or s.stream:
-        ET.SubElement(t, "title").text = s.title or s.display_title
+        ET.SubElement(t, "title").text = _xml(s.title or s.display_title)
     if s.artist:
-        ET.SubElement(t, "creator").text = s.artist
+        ET.SubElement(t, "creator").text = _xml(s.artist)
     if getattr(s, "logo", ""):                       # ordre de la spécification : image avant album
-        ET.SubElement(t, "image").text = s.logo
+        ET.SubElement(t, "image").text = _xml(s.logo)
     if s.album:
-        ET.SubElement(t, "album").text = s.album
+        ET.SubElement(t, "album").text = _xml(s.album)
     if s.duration:
         ET.SubElement(t, "duration").text = str(int(s.duration * 1000))
     return t
@@ -298,7 +313,8 @@ def save(songs, path: str) -> str:
     full = with_extension(path)
     if full != path:
         full = free_name(full)
-    _write_safely(full, render(songs, full))
+    target = os.path.realpath(full)                 # lien symbolique : la vraie liste, pas le lien
+    _write_safely(target, render(songs, target))
     return full
 
 
@@ -309,6 +325,7 @@ def _key(location: str) -> str:
 def append(songs, path: str) -> tuple[int, int]:
     """Ajoute à la fin de la liste les morceaux qui n'y sont pas déjà ; renvoie (ajoutés, déjà là).
     Le contenu existant est gardé tel quel (commentaires, flux, chemins absolus)."""
+    path = os.path.realpath(path)
     present = {_key(e.location) for e in parse(path)}
     new = [s for s in songs if _key(s.path) not in present]
     if not new:

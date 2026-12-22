@@ -250,6 +250,30 @@ corrigés, tests `AuditTest` (test_backend), `AuditEncodingTest` (test_playlists
 - Vérifié sans défaut : fenêtre des raccourcis sur une page (13 raccourcis ; le « min width -4 » de Nausicaa
   venait de deux pages).
 
+## Chasse de décembre 2026 (tests `test_hunt`, ils échouent sur la 1.5.0)
+
+- GEL COMPLET, une fois sur ~80 (vu sous gdb) : à la fin d'un fichier, le fil de playbin prépare le suivant donné par
+  `about-to-finish` ; `set_state(NULL)` au même instant → les deux s'attendent pour toujours. Tout arrêt passe par
+  `Player._halt` (suivant repris d'abord sous `_handover`, préparation commencée laissée finir, `GIVEN_S`), jamais
+  `set_state(NULL)` directement.
+- LAISSÉ (bibliothèque) : segfault dans le fil de libsoup (`g_input_stream_close`) quand un flux est coupé à l'instant
+  où il s'ouvre, ~1 fois sur 300 en boucle, 1.5.0 comprise ; interrompt parfois `test_stream_from_playlist` (rc 139).
+- `Player.ready` (ASYNC_DONE) : saut demandé avant l'ouverture ou après la fin → retenu (`_seek_after_load`), et
+  `position()` rend la position visée. Suivant déjà donné (`_pending`, dernières secondes) : un saut rouvre le morceau
+  (sinon le suivant partait) ; à son départ, `_on_song_started` vérifie qu'il est toujours le suivant de la file.
+- `player.load` oublie le suivant : toujours `_prepare_next` après (retirer le morceau courant arrêtait la musique).
+- File : `_touched` — Ithaca ouvert puis fermé sans rien ouvrir n'efface plus la file à restaurer ; ouvrir un morceau
+  déjà dans la file le joue ; morceaux ouverts pendant une restauration gardés ; ordre mélangé gardé si un fichier a
+  disparu ; rang par identité dans `save` (Song compare champ par champ : 5 000 morceaux mélangés, 7 s figées).
+- Noms non UTF-8 : `name_key` par ctypes (le fil de lecture mourait, chargement sans fin), `format.displayable` pour
+  MPRIS / icône / XSPF, listes en octets (`os.fsencode`). Retour à la ligne dans un nom : adresse file:// dans le .m3u.
+  Liste ouverte par un lien symbolique : la vraie liste est modifiée.
+- Webradio : pas de saut (`Controller.seek`, CanSeek faux, Seek ignoré), « Précédent » change de station. Logo partagé
+  par deux stations : `Fetcher._pending` garde tous les rappels ; icône d'un site annoncé sans « http:// » : clé = l'adresse annoncée.
+- Interface : Entrée dans la recherche refiltre d'abord (SearchEntry prévient en retard) ; `refresh` ne remplace que la
+  partie changée (sélection gardée) ; Ctrl+Q retient la taille (`remember_size`) ; icône de la barre sur SA connexion
+  D-Bus (repris de Sirène : l'extension suit le nom unique, l'icône restait après le retour de la fenêtre).
+
 ## Tests
 
 Le `python3` du bac à sable n'a pas `gi` : utiliser `python3.12`.

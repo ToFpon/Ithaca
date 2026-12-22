@@ -94,6 +94,21 @@ class TrayTest(unittest.TestCase):
         rev, (root, props, children) = self.call(self.menu, "GetLayout", GLib.Variant("(iias)", (0, -1, [])))
         return {i: p.get("label", p.get("type")) for i, p, _c in children}
 
+    def test_hidden_icon_leaves_the_bar(self):
+        """L'extension suit le nom UNIQUE de la connexion qui a enregistré l'icône (vu chez Tof dans Sirène) :
+        fenêtre revenue, ce nom doit disparaître du bus, sinon l'icône restait dans la barre."""
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+        def ask(method, name):
+            return bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", method,
+                                 GLib.Variant("(s)", (name,)), None, 0, 2000, None).unpack()[0]
+        unique = ask("GetNameOwner", self.t.name)
+        self.t.hide()
+        self.assertTrue(wait(lambda: not ask("NameHasOwner", unique), 3))
+        self.assertFalse(self.t.active)
+        self.t.show()
+        self.assertTrue(wait(lambda: self.t.registered, 5), "revient à la prochaine fermeture")
+
     def test_icon_resolvable(self):
         """L'icône doit se trouver comme la cherche l'extension AppIndicator (St.IconTheme, logique de
         GTK 3) : chemin vide = thème du système, sinon un dossier de thème AVEC index.theme."""

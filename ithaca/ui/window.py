@@ -851,10 +851,13 @@ class MainWindow(Adw.ApplicationWindow):
             self._install_help()                          # libellés « Avancer de N secondes »
 
     # -- fermeture ------------------------------------------------------------------------------
-    def _on_close_request(self, *_):
+    def remember_size(self):
         w, h = self.get_default_size()
         if not self.is_maximized() and w > 0 and h > 0:
             settings["window_width"], settings["window_height"] = w, h
+
+    def _on_close_request(self, *_):
+        self.remember_size()
         app = self.get_application()
         if app is not None and features.enabled("background") and self.c.playing:
             app.go_background(self)          # la musique continue, fenêtre masquée

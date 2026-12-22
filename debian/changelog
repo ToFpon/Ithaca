@@ -1,3 +1,23 @@
+ithaca (1.5.1~noble1) noble; urgency=medium
+
+  * Plus de gel possible en changeant de morceau ou en fermant au moment
+    où le fichier finit d'être lu.
+  * Ouvrir puis fermer Ithaca sans rien lancer n'efface plus la file
+    proposée par « Restaurer la file ».
+  * Retirer le morceau en cours n'arrête plus la musique ; ouvrir un
+    morceau déjà dans la file le joue.
+  * Un nom de fichier mal encodé ne bloque plus le chargement du dossier,
+    le contrôle média de GNOME ni l'icône de la barre.
+  * Grande file mélangée : plus de gel à chaque enregistrement, ordre
+    gardé si un fichier a disparu.
+  * Webradios : « Précédent » change de station, logo partagé affiché.
+  * Listes de lecture : liens symboliques gardés, étiquettes abîmées
+    acceptées.
+  * Recherche, sélection, taille de la fenêtre et icône de la barre :
+    petites corrections.
+
+ -- Tof <nourpon@gmail.com>  Tue, 22 Dec 2026 00:25:20 +0000
+
 ithaca (1.5.0~noble1) noble; urgency=medium
 
   * Option --enqueue : ajoute des morceaux au bout de la file sans couper

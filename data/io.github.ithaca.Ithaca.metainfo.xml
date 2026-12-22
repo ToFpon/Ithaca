@@ -73,6 +73,19 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5.1" date="2026-12-22">
+      <description>
+        <ul>
+          <li>Fixed a rare complete freeze when changing songs or closing just as a file finished being read</li>
+          <li>Opening and closing Ithaca without playing anything no longer erases the playlist to restore</li>
+          <li>Removing the current song no longer stops the music after the next one; opening a song already in the playlist now plays it</li>
+          <li>A badly encoded file name no longer blocks loading a folder, GNOME's media controls or the tray icon</li>
+          <li>Large shuffled playlists no longer freeze the window, and keep their order when a file is missing</li>
+          <li>Web radios: “Previous” changes station, and a logo shared by two stations shows on both</li>
+          <li>Playlist files: symbolic links are kept and damaged tags are accepted; small fixes to search, selection, window size and tray icon</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.5.0" date="2026-12-11">
       <description>
         <ul>

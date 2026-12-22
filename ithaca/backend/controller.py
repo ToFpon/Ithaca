@@ -33,7 +33,7 @@ class Controller:
         self.player.set_replaygain(settings["replaygain"])
         self._apply_equalizer()
         self.player.on_state = lambda playing: self._emit("state")
-        self.player.on_position = lambda pos: self._emit("position", pos)
+        self.player.on_position = self._on_position
         self.player.on_song_started = self._on_song_started
         self.player.on_ended = self._on_ended
         self.player.on_error = self._on_error
@@ -42,6 +42,7 @@ class Controller:
         self.queue_file = queue_file
         self.loading = 0
         self._errors = 0
+        self._touched = False        # file vide au démarrage : celle d'avant reste à restaurer (save)
         self._listeners: list[Callable] = []
         self._save_timer = 0
         self._autosave = GLib.timeout_add(SAVE_EVERY_MS, self._periodic_save)
@@ -81,11 +82,18 @@ class Controller:
             new = self.queue.add(songs)
             for s in new:
                 self._want_logo(s)
-            if new and state["first"] is None:
-                state["first"] = new[0]
-                start = play or (enqueue and not self.player.playing)
-                if start or (self.queue.current is None and not self.player.playing):
-                    self.play_song(new[0], play=start)
+            if state["first"] is not None or not songs:
+                return
+            # déjà dans la file : c'est lui qu'on joue (avant, l'ouvrir ne faisait rien)
+            first = new[0] if enqueue and new else next(
+                (s for s in self.queue.original if s.path == songs[0].path), None)
+            state["first"] = first
+            start = play or (enqueue and not self.player.playing)
+            if start and first is self.queue.current and self.player.song is first:
+                self.play()                                    # déjà le morceau en cours : pas de retour au début
+            elif first is not None and (start or (new and self.queue.current is None
+                                                  and not self.player.playing)):
+                self.play_song(first, play=start)
 
         def done(read, skipped):
             self.loading -= 1
@@ -117,6 +125,12 @@ class Controller:
                     if isinstance(value, str) and value:
                         setattr(song, attr, value)
                 song.cover = song.cover or cached(song.logo) or cached(song.site)
+            if len(self.queue):                    # morceaux ouverts entre-temps : gardés, la file s'y ajoute
+                self.queue.add(read)
+                self._emit("loading")
+                if on_done:
+                    on_done()
+                return
             restore(self.queue, data, read)
             for song in read:
                 self._want_logo(song)
@@ -172,7 +186,8 @@ class Controller:
             self.play_song(self.queue.items[i], play=self.player.playing or self.player.song is None)
 
     def previous(self):
-        if self.player.position() > RESTART_AFTER:
+        # une radio n'a pas de début : après 3 s, « Précédent » n'en sortait plus jamais
+        if self.player.position() > RESTART_AFTER and not (self.player.song and self.player.song.stream):
             self.seek(0)
             return
         i = self.queue.previous_index()
@@ -183,7 +198,7 @@ class Controller:
         """Tout saut (forme d'onde, Maj+← / →, « Précédent » qui revient au début, MPRIS) : événement
         « seeked » → MPRIS annonce Seeked ; avant, seuls les sauts demandés par MPRIS l'étaient et le
         panneau de GNOME gardait une position fausse (audit)."""
-        if self.player.song is None:
+        if self.player.song is None or self.player.song.stream:      # direct : rien où aller
             return
         seconds = max(0.0, seconds)
         self.player.seek(seconds)
@@ -195,6 +210,7 @@ class Controller:
         if was_current is not None and was_current in songs:
             if self.queue.current is not None:
                 self.player.load(self.queue.current, play=self.player.playing)
+                self._prepare_next()               # load l'oublie : la musique s'arrêtait à la fin du morceau
             else:
                 self.player.stop()
         self.save_soon()
@@ -253,6 +269,7 @@ class Controller:
 
     def _on_queue(self, what: str):
         if what == "items":
+            self._touched = self._touched or len(self.queue) > 0
             self._emit("queue")
             self._prepare_next()
             self.save_soon()
@@ -295,14 +312,35 @@ class Controller:
         i = self.queue.next_index()
         self.player.next_song = self.queue.items[i] if i is not None and self.queue.current else None
 
+    def _on_position(self, pos: float):
+        if pos > 0 and self.player.playing and self.player.ready:
+            self._errors = 0                       # un morceau joue pour de bon
+        self._emit("position", pos)
+
     def _on_song_started(self, song: Song):
-        self._errors = 0
+        i = self.queue.next_index()
+        expected = self.queue.items[i] if i is not None and self.queue.current else None
+        if song is not expected:
+            # file changée dans les dernières secondes (suivant retiré, déplacé, répétition) alors que
+            # l'ancien suivant était déjà donné à GStreamer
+            if expected is not None:
+                self.play_song(expected)
+            elif self.queue.current is not None:
+                self.player.load(self.queue.current, play=False)
+                self._on_ended()
+            else:
+                self.player.stop()
+            return
         if song in self.queue.items:
             self.queue.set_current(self.queue.items.index(song))
         self._prepare_next()
 
     def _on_ended(self):
         """Fin de la file (aucun suivant) : arrêt, retour au début du dernier morceau."""
+        i = self.queue.next_index()
+        if i is not None and self.queue.current is not None:
+            self.play_song(self.queue.items[i])          # suivant ajouté dans les toutes dernières secondes
+            return
         self._emit("position", 0.0)
         self._emit("ended")
 
@@ -322,6 +360,8 @@ class Controller:
         if self._save_timer:
             GLib.source_remove(self._save_timer)
             self._save_timer = 0
+        if not self._touched:
+            return                       # rien ouvert : fermer aussitôt effaçait la file à restaurer
         args = (self.player.position(),) + ((self.queue_file,) if self.queue_file else ())
         self.queue.save(*args)
 

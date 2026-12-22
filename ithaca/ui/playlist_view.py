@@ -128,7 +128,16 @@ class PlaylistView(Gtk.Box):
         current = [self.store.get_item(i).song for i in range(self.store.get_n_items())]
         if current != self.c.queue.items:
             # pas après un glisser : la liste est déjà dans le bon ordre (la reconstruire ramenait en haut)
-            self.store.splice(0, self.store.get_n_items(), [SongItem(s) for s in self.c.queue.items])
+            # seulement la partie changée, lignes gardées : ajouter un morceau effaçait la sélection en cours
+            wanted, a = self.c.queue.items, 0
+            while a < min(len(current), len(wanted)) and current[a] is wanted[a]:
+                a += 1
+            z = 0
+            while z < min(len(current), len(wanted)) - a and current[-1 - z] is wanted[-1 - z]:
+                z += 1
+            old = {id(s): self.store.get_item(i) for i, s in enumerate(current)}
+            self.store.splice(a, len(current) - a - z,
+                              [old.get(id(s)) or SongItem(s) for s in wanted[a:len(wanted) - z]])
         n = self.store.get_n_items()
         self.subtitle.set_label(ntr("{0} morceau", "{0} morceaux", n).format(n) + " · " +
                                 fmt.long_duration(self.c.queue.total_duration()) if n else "")
@@ -254,7 +263,8 @@ class PlaylistView(Gtk.Box):
             return
         self.c.play_song(item.song)
 
-    def _on_search_activate(self, _entry):
+    def _on_search_activate(self, entry):
+        self._on_search_changed(entry)              # Gtk.SearchEntry prévient en retard : filtre d'avant
         if self.filtered.get_n_items():
             self.c.play_song(self.filtered.get_item(0).song)
 
